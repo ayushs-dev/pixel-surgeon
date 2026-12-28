@@ -50,7 +50,7 @@ The first build creates `horizon-test.keystore`, your own signing key. Keep it, 
 
 ## Good to know
 
-- Some TVs ignore a replacement home screen, so the Home button may still open the original one.
+- The Home button may still open the original home screen. On the TV this was tested on, `adb shell cmd package set-home-activity tv.horizon/.HomeActivity` replied "Success", but Home kept opening Google TV. You can still open Horizon from the apps list.
 - Back doesn't return to Horizon from an HDMI input, because the TV's own input screen handles that button.
 - HDMI buttons appear only if the TV shares its inputs with other apps.
 - Horizon makes the home screen lighter. It doesn't make other apps open faster.
