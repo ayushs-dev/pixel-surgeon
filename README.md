@@ -1,8 +1,8 @@
 # Pixel Surgeon
 
-Making a slow TCL Google TV lighter without replacing its software. The main part is **Horizon**, a small, quiet home screen for Android TV and Google TV: a clock, six apps, your HDMI inputs, and nothing else. The TV it was made for has 2 GB of memory.
+Making a slow Google TV lighter without replacing its software. The main part is **Horizon**, a small, quiet home screen for Android TV and Google TV: a clock, six apps, your HDMI inputs, and nothing else. The TV it was made for has 2 GB of memory.
 
-> **Status: early version.** Tested on one TV, a TCL with Android 11 and 2 GB of memory. Version 0.2 passed those tests. Version 0.3 only restyles the hold-OK menu and tidies All apps, and hasn't been on a TV yet.
+> **Status: early version.** Tested on one TV, a with Android 11 and 2 GB of memory. Version 0.2 passed those tests. Version 0.3 only restyles the hold-OK menu and tidies All apps, and hasn't been on a TV yet.
 
 | Measured while open | Google's home screen | Horizon 0.2 |
 | --- | --- | --- |
@@ -62,4 +62,4 @@ The first build creates `horizon-test.keystore`, your own signing key. Keep it, 
 
 MIT. The Sora font in `assets/` has its own licence, the SIL Open Font License (`assets/sora-OFL.txt`).
 
-Not affiliated with TCL or Google. Use at your own risk.
+Not affiliated with or Google. Use at your own risk.
