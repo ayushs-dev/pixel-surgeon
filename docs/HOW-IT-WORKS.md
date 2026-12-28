@@ -11,7 +11,9 @@ A home screen is an ordinary Android app that tells the system "I can be the hom
 | `src/tv/horizon/AppRow.java` | Chooses the six apps: known streaming apps first, then the rest by name |
 | `src/tv/horizon/Glide.java` | Grows and shrinks the selected tile smoothly |
 | `src/tv/horizon/Backdrop.java` | Paints the planet and sunrise |
-| `test/AppRowTest.java` | Tests the app choosing |
+| `src/tv/horizon/HomeKeyService.java` | The optional Home button helper |
+| `src/tv/horizon/HomeKey.java`, `Showing.java` | Decide when the helper takes a Home press, and when to fall back |
+| `test/` | Tests for the parts that don't need a TV |
 | `build.sh` | Compiles, tests, packages and signs the app |
 
 ## How it stays light
@@ -26,6 +28,16 @@ A home screen is an ordinary Android app that tells the system "I can be the hom
 ## How the inputs work
 
 Android TV keeps a list of the TV's inputs. Horizon asks for it, keeps the HDMI ones, and opens an input through the TV's own viewer. If the TV won't share the list, the buttons don't appear.
+
+## How the Home button helper works
+
+Some TVs give the original home screen priority over any app you install. The helper gets around that by seeing the Home press before the TV acts on it.
+
+1. Android sends each button press to the helper. If it isn't Home, the helper passes it on and doesn't record it.
+2. On Home, the helper opens Horizon and tells Android the press is dealt with.
+3. If Horizon can't open, the press goes through as normal. If Horizon hasn't appeared after 3 seconds, the helper asks for the TV's own home screen, so the button is never dead.
+
+Holding Home is taken too, so anything the TV did on a long press no longer happens.
 
 ## How the layout fits any TV
 
