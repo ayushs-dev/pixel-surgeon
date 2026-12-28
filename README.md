@@ -27,7 +27,7 @@ All apps leaves out built-in apps that have no TV version, such as Camera and Me
 You need a TV with Android 8 or later, and `adb` on a computer on the same network.
 
 1. On the TV, open Settings > System > About and press OK seven times on "Android TV OS build". Then turn on USB debugging under Developer options.
-2. Download the `.apk` file from [Releases](https://github.com/ayushs-dev/pixel-surgeon/releases), or build it yourself (below).
+2. Download [horizon-0.4.1.apk](https://github.com/ayushs-dev/pixel-surgeon/raw/main/download/horizon-0.4.1.apk), or build it yourself (below).
 3. Run:
 
 ```
