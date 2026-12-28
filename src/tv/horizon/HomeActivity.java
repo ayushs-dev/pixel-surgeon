@@ -43,7 +43,7 @@ public class HomeActivity extends Activity {
     private static final String TAG = "Horizon";
     private static final int COLUMNS = 6;
     static final String FROM_HOME_KEY = "home";
-    static boolean visible;
+    static final Showing SHOWING = new Showing();
 
     private float unit;               // the design is drawn on a 1280-wide grid
     private Typeface light, regular, bold;
@@ -82,7 +82,7 @@ public class HomeActivity extends Activity {
 
     @Override protected void onStart() {
         super.onStart();
-        visible = true;
+        SHOWING.started();
         refreshApps();
     }
 
@@ -96,7 +96,7 @@ public class HomeActivity extends Activity {
     /** Remembers the selection, because a TV short of memory often closes this screen. */
     @Override protected void onStop() {
         super.onStop();
-        visible = false;
+        SHOWING.stopped();
         View v = getCurrentFocus();
         if (allApps == null && v != null && v.getTag() != null)
             prefs().edit().putString("selected", (String) v.getTag()).apply();

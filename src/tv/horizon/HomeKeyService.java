@@ -24,7 +24,7 @@ public class HomeKeyService extends AccessibilityService {
     /** Android can refuse to open a screen without saying so. If Horizon never shows, go to the TV's own home. */
     private final Runnable rescue = new Runnable() {
         @Override public void run() {
-            if (HomeActivity.visible) return;
+            if (!HomeActivity.SHOWING.failed()) return;
             Log.w(TAG, "Horizon didn't appear, so opening the TV's own home screen");
             performGlobalAction(GLOBAL_ACTION_HOME);
         }
@@ -42,6 +42,7 @@ public class HomeKeyService extends AccessibilityService {
     }
 
     private boolean openHorizon() {
+        HomeActivity.SHOWING.homePressed();
         try {
             startActivity(new Intent(this, HomeActivity.class).putExtra(HomeActivity.FROM_HOME_KEY, true)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));

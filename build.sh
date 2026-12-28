@@ -4,9 +4,10 @@ set -euo pipefail
 cd "$(dirname "$0")"
 LIB=tools/android-all.jar
 rm -rf build; mkdir -p build/classes build/test build/gen
-javac -nowarn -encoding UTF-8 --release 8 -d build/test src/tv/horizon/{AppRow,HomeKey}.java test/*.java 2>/dev/null
+javac -nowarn -encoding UTF-8 --release 8 -d build/test src/tv/horizon/{AppRow,HomeKey,Showing}.java test/*.java 2>/dev/null
 java -cp build/test tv.horizon.AppRowTest 2>/dev/null
 java -cp build/test tv.horizon.HomeKeyTest 2>/dev/null
+java -cp build/test tv.horizon.ShowingTest 2>/dev/null
 aapt package -f -m -J build/gen -M AndroidManifest.xml -S res -I $LIB
 javac -nowarn -encoding UTF-8 --release 8 -cp $LIB -d build/classes src/tv/horizon/*.java build/gen/tv/horizon/R.java 2>&1 | grep -vE "warning|Picked up|^$" || true
 test -f build/classes/tv/horizon/HomeActivity.class
