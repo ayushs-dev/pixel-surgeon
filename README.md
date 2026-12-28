@@ -2,12 +2,12 @@
 
 Making a slow Google TV lighter without replacing its software. The main part is **Horizon**, a small, quiet home screen for Android TV and Google TV: a clock, six apps, your HDMI inputs, and nothing else. The TV it was made for has 2 GB of memory.
 
-> **Status: early version.** Tested on one TV, a with Android 11 and 2 GB of memory. Version 0.2 passed those tests. Version 0.3 only restyles the hold-OK menu and tidies All apps, and hasn't been on a TV yet.
+> **Status: early version.** Version 0.3 is tested on one TV, with Android 11 and 2 GB of memory.
 
-| Measured while open | Google's home screen | Horizon 0.2 |
+| Measured while open | Google's home screen | Horizon 0.3 |
 | --- | --- | --- |
-| Memory (main process) | 125 MB | 30 MB |
-| Idle processor use (one core) | 19% | 0.1% |
+| Memory (main process) | 125 MB | 38 MB |
+| Idle processor use (one core) | 19% | 0.2% |
 
 One measurement each, so treat them as a guide. Google's figure may be high, because its banner rotates. Google's home screen also stays loaded behind Horizon, so its memory isn't freed.
 
@@ -19,6 +19,8 @@ One measurement each, so treat them as a guide. Google's figure may be high, bec
 ## Use
 
 Arrows move and OK opens. Hold OK on a tile to move or remove it, and hold OK on an app in All apps to add it to the home row.
+
+All apps leaves out built-in apps that have no TV version, such as Camera and Messaging.
 
 ## Install
 
@@ -50,7 +52,7 @@ The first build creates `horizon-test.keystore`, your own signing key. Keep it, 
 
 ## Good to know
 
-- The Home button may still open the original home screen. On the TV this was tested on, `adb shell cmd package set-home-activity tv.horizon/.HomeActivity` replied "Success", but Home kept opening Google TV. You can still open Horizon from the apps list.
+- The Home button may still open the original home screen. On the TV this was tested on, `adb shell cmd package set-home-activity tv.horizon/.HomeActivity` replied "Success", but Home kept opening Google TV. Google's home screen has a higher built-in priority than any app you install. You can still open Horizon from the apps list, and move it to the front of the row there.
 - Back doesn't return to Horizon from an HDMI input, because the TV's own input screen handles that button.
 - HDMI buttons appear only if the TV shares its inputs with other apps.
 - Horizon makes the home screen lighter. It doesn't make other apps open faster.
@@ -62,4 +64,4 @@ The first build creates `horizon-test.keystore`, your own signing key. Keep it, 
 
 MIT. The Sora font in `assets/` has its own licence, the SIL Open Font License (`assets/sora-OFL.txt`).
 
-Not affiliated with or Google. Use at your own risk.
+Not affiliated with Google or any TV maker. Use at your own risk.
