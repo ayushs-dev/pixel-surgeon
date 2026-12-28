@@ -7,8 +7,10 @@ import java.util.List;
 
 /** Decides which apps go in the home row. Plain Java, so it can be tested off the TV. */
 final class AppRow {
+    // How many tiles fit across the home screen.
     static final int SIZE = 6;
 
+    /** An app: its package name (unique, used by Android) and the name people see. */
     static final class App {
         final String pkg, name;
         App(String pkg, String name) { this.pkg = pkg; this.name = name; }
@@ -18,6 +20,8 @@ final class AppRow {
         @Override public int hashCode() { return pkg.hashCode(); }
     }
 
+    // Package names of common streaming apps, in the order they should appear.
+    // Add your own here to change what a new installation starts with.
     private static final String[] PREFERRED = {
         "com.google.android.youtube.tv", "com.netflix.ninja", "com.amazon.amazonvideo.livingroom",
         "com.spotify.tv.android", "com.disney.disneyplus", "in.startv.hotstar", "com.plexapp.android",
@@ -40,11 +44,13 @@ final class AppRow {
         return out;
     }
 
+    /** The app's position in the list, or -1 if it isn't there. */
     static int find(List<App> apps, String pkg) {
         for (int i = 0; i < apps.size(); i++) if (apps.get(i).pkg.equals(pkg)) return i;
         return -1;
     }
 
+    /** Swaps an app with its neighbour: by is -1 for left and 1 for right. At either end nothing happens. */
     static List<App> move(List<App> row, String pkg, int by) {
         List<App> out = new ArrayList<App>(row);
         int from = find(row, pkg), to = from + by;
@@ -52,6 +58,7 @@ final class AppRow {
         return out;
     }
 
+    /** A copy of the row without this app. The app itself stays installed. */
     static List<App> remove(List<App> row, String pkg) {
         List<App> out = new ArrayList<App>(row);
         int i = find(row, pkg);
@@ -59,6 +66,7 @@ final class AppRow {
         return out;
     }
 
+    /** A copy in alphabetical order, ignoring capitals. */
     static List<App> sorted(List<App> apps) {
         List<App> out = new ArrayList<App>(apps);
         Collections.sort(out, new Comparator<App>() {
@@ -67,12 +75,14 @@ final class AppRow {
         return out;
     }
 
+    /** Turns the row into text for saving: one app a line, package and name separated by a tab. */
     static String save(List<App> apps) {
         StringBuilder s = new StringBuilder();
         for (App a : apps) s.append(a.pkg).append('\t').append(a.name.replaceAll("[\\t\\n]", " ")).append('\n');
         return s.toString();
     }
 
+    /** Reads back what save wrote. Damaged lines are skipped rather than causing a crash. */
     static List<App> load(String saved) {
         List<App> out = new ArrayList<App>();
         for (String line : saved.split("\n")) {

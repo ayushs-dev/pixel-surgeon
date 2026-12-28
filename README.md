@@ -27,12 +27,12 @@ All apps leaves out built-in apps that have no TV version, such as Camera and Me
 You need a TV with Android 8 or later, and `adb` on a computer on the same network.
 
 1. On the TV, open Settings > System > About and press OK seven times on "Android TV OS build". Then turn on USB debugging under Developer options.
-2. Build the app (below).
+2. Download the `.apk` file from [Releases](https://github.com/ayushs-dev/pixel-surgeon/releases), or build it yourself (below).
 3. Run:
 
 ```
 adb connect YOUR_TV_IP
-adb install -r build/horizon-test.apk
+adb install -r PATH_TO_THE_APK
 ```
 
 Horizon then opens like any other app. Your current home screen stays as it is. Turn USB debugging off when you're finished.
@@ -84,7 +84,7 @@ On Ubuntu 24.04:
 ./build.sh   # makes build/horizon-test.apk
 ```
 
-The first build creates `horizon-test.keystore`, your own signing key. Keep it, because updates signed with a different key won't install over the old app. Don't commit it.
+The first build creates `horizon-test.keystore`, your own signing key. Keep it, because updates signed with a different key won't install over the old app. That also applies to switching between the downloaded app and one you built: uninstall the old one first. Don't commit it.
 
 ## Good to know
 

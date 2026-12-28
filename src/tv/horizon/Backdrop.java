@@ -4,15 +4,18 @@ import android.graphics.*;
 
 /** Paints the horizon once into a bitmap, so the TV only ever copies a still picture. */
 final class Backdrop {
+    /** Returns the finished picture. Colours are written as 0xAARRGGBB, where AA is how solid they are. */
     static Bitmap paint() {
         Bitmap b = Bitmap.createBitmap(1280, 720, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(b);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG);
         Shader.TileMode clamp = Shader.TileMode.CLAMP;
 
+        // The sky: dark at the top, teal towards the horizon.
         p.setShader(new LinearGradient(0, 0, 0, 446, 0xff031a24, 0xff0d5a68, clamp));
         c.drawRect(0, 0, 1280, 720, p);
 
+        // The sunrise: a round glow, squashed into a wide oval and moved behind the planet's edge.
         RadialGradient glow = new RadialGradient(0, 0, 620,
             new int[] { 0xf2ffe9c9, 0x73ffc79a, 0x00ffb98a }, new float[] { 0, .22f, 1 }, clamp);
         Matrix m = new Matrix();
@@ -22,6 +25,7 @@ final class Backdrop {
         p.setShader(glow);
         c.drawRect(0, 0, 1280, 720, p);
 
+        // The planet: a shallow curve, with everything below it filled in.
         Path land = new Path();
         land.moveTo(0, 470);
         land.quadTo(640, 270, 1280, 470);
@@ -32,6 +36,7 @@ final class Backdrop {
         p.setShader(new LinearGradient(0, 370, 0, 720, 0xff062a35, 0xff02131a, clamp));
         c.drawPath(land, p);
 
+        // The bright rim along the curve, fading out at both ends.
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(4);
         p.setShader(new LinearGradient(0, 0, 1280, 0,

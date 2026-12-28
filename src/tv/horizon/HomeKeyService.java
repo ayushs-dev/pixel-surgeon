@@ -14,6 +14,7 @@ import android.view.accessibility.AccessibilityEvent;
  */
 public class HomeKeyService extends AccessibilityService {
     private static final String TAG = "Horizon";
+    // How long to wait for Horizon to appear, in milliseconds.
     private static final long PATIENCE = 3000;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -32,6 +33,7 @@ public class HomeKeyService extends AccessibilityService {
 
     @Override protected void onServiceConnected() { Log.i(TAG, "Home button helper is on"); }
 
+    /** Android calls this for every button press. Returning false passes the press on as normal. */
     @Override protected boolean onKeyEvent(KeyEvent e) {
         if (e.getKeyCode() != KeyEvent.KEYCODE_HOME) return false;
         boolean down = e.getAction() == KeyEvent.ACTION_DOWN;
@@ -41,6 +43,7 @@ public class HomeKeyService extends AccessibilityService {
         return taken;
     }
 
+    /** Opens Horizon and starts the safety timer. */
     private boolean openHorizon() {
         HomeActivity.SHOWING.homePressed();
         try {
@@ -61,6 +64,7 @@ public class HomeKeyService extends AccessibilityService {
         return super.onUnbind(i);
     }
 
+    // Required by Android, but unused: the helper asks for no information about the screen.
     @Override public void onAccessibilityEvent(AccessibilityEvent e) { }
     @Override public void onInterrupt() { }
 }
