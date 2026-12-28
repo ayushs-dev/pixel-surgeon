@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="night">#04202a</color>
+    <style name="Horizon" parent="@android:style/Theme.Material.NoActionBar.Fullscreen">
+        <item name="android:windowBackground">@color/night</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+    <style name="Menu" parent="@android:style/Theme.Material.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/menu</item>
+        <item name="android:textColorPrimary">#e9f8fb</item>
+        <item name="android:textColorAlertDialogListItem">#e9f8fb</item>
+        <item name="android:colorControlHighlight">#5596dce8</item>
+        <item name="android:colorAccent">#a9f0f5</item>
+    </style>
+</resources>
