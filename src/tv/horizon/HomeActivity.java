@@ -42,6 +42,8 @@ import java.util.Set;
 public class HomeActivity extends Activity {
     private static final String TAG = "Horizon";
     private static final int COLUMNS = 6;
+    static final String FROM_HOME_KEY = "home";
+    static boolean visible;
 
     private float unit;               // the design is drawn on a 1280-wide grid
     private Typeface light, regular, bold;
@@ -80,6 +82,7 @@ public class HomeActivity extends Activity {
 
     @Override protected void onStart() {
         super.onStart();
+        visible = true;
         refreshApps();
     }
 
@@ -93,6 +96,7 @@ public class HomeActivity extends Activity {
     /** Remembers the selection, because a TV short of memory often closes this screen. */
     @Override protected void onStop() {
         super.onStop();
+        visible = false;
         View v = getCurrentFocus();
         if (allApps == null && v != null && v.getTag() != null)
             prefs().edit().putString("selected", (String) v.getTag()).apply();
@@ -105,7 +109,7 @@ public class HomeActivity extends Activity {
     }
 
     private void noteLaunch(Intent i) {
-        isHome = i.hasCategory(Intent.CATEGORY_HOME);
+        isHome = i.hasCategory(Intent.CATEGORY_HOME) || i.getBooleanExtra(FROM_HOME_KEY, false);
         Log.i(TAG, isHome ? "opened by the Home button" : "opened as an app");
     }
 
@@ -243,6 +247,22 @@ public class HomeActivity extends Activity {
         addDock("Settings", new View.OnClickListener() {
             @Override public void onClick(View v) { open(new Intent(Settings.ACTION_SETTINGS), "Settings"); }
         });
+        addOriginalHome();
+    }
+
+    /** A way back to the TV's own home screen, which matters once Home opens Horizon. */
+    private void addOriginalHome() {
+        PackageManager pm = getPackageManager();
+        for (ResolveInfo r : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)) {
+            if (r.activityInfo.packageName.equals(getPackageName())) continue;
+            final Intent i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+                .setClassName(r.activityInfo.packageName, r.activityInfo.name);
+            final String name = r.activityInfo.packageName.startsWith("com.google.") ? "Google TV" : r.loadLabel(pm).toString();
+            addDock(name, new View.OnClickListener() {
+                @Override public void onClick(View v) { open(i, name); }
+            });
+            return;
+        }
     }
 
     private List<TvInputInfo> hdmiInputs() {

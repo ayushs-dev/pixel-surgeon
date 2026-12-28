@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="helper_name">Horizon Home button</string>
+    <string name="helper_description">Opens Horizon when you press Home. Android sends it every button press, but it acts only on Home and passes the rest straight on. It can\'t see what\'s on the screen, and Horizon has no internet access.</string>
+</resources>
