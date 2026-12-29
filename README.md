@@ -73,7 +73,21 @@ adb shell settings delete secure enabled_accessibility_services
 adb shell settings put secure accessibility_enabled 0
 ```
 
-**After every update of Horizon, check the helper.** On the test TV, installing an update switched it off, so run the two commands that turn it on again.
+**After every update of Horizon, check the helper.** On the test TV, installing an update stopped it, and it only came back after being taken off the list and added again. If Home stops opening Horizon, first see what's on the list:
+
+```
+adb shell settings get secure enabled_accessibility_services
+```
+
+If Horizon is the only one there, run:
+
+```
+adb shell settings delete secure enabled_accessibility_services
+adb shell settings put secure enabled_accessibility_services tv.horizon/tv.horizon.HomeKeyService
+adb shell settings put secure accessibility_enabled 1
+```
+
+**These commands switch off any other accessibility service, such as a screen reader.** If the list showed others, put the whole list back in the second command, joined with colons.
 
 Test it with the real remote, because button presses sent through `adb` skip the helper. If Horizon doesn't appear within 3 seconds, the helper asks for the TV's own home screen. The Google TV button takes you there at any time.
 
