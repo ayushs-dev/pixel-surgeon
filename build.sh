@@ -7,12 +7,13 @@ cd "$(dirname "$0")"
 LIB=tools/android-all.jar
 rm -rf build; mkdir -p build/classes build/test build/gen
 # 1. Test the parts that don't need a TV.
-javac -nowarn -encoding UTF-8 --release 8 -d build/test src/tv/horizon/{AppRow,HomeKey,Showing,Sky,Ring}.java test/*.java 2>/dev/null
+javac -nowarn -encoding UTF-8 --release 8 -cp $LIB -d build/test src/tv/horizon/{AppRow,HomeKey,Showing,Sky,Ring,Badge}.java test/*.java 2>/dev/null
 java -cp build/test tv.horizon.AppRowTest 2>/dev/null
 java -cp build/test tv.horizon.HomeKeyTest 2>/dev/null
 java -cp build/test tv.horizon.ShowingTest 2>/dev/null
 java -cp build/test tv.horizon.SkyTest 2>/dev/null
 java -cp build/test tv.horizon.RingTest 2>/dev/null
+java -cp build/test:$LIB tv.horizon.BadgeTest 2>/dev/null
 # 2. Turn the resources into code, then compile the app.
 aapt package -f -m -J build/gen -M AndroidManifest.xml -S res -I $LIB
 javac -nowarn -encoding UTF-8 --release 8 -cp $LIB -d build/classes src/tv/horizon/*.java build/gen/tv/horizon/R.java 2>&1 | grep -vE "warning|Picked up|^$" || true

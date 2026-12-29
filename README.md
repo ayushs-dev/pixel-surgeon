@@ -1,6 +1,6 @@
 # Pixel Surgeon
 
-Making a slow Google TV lighter without replacing its software. The main part is **Horizon**, a small, quiet home screen for Android TV and Google TV: a clock, six apps, your HDMI inputs, and nothing else. The TV it was made for has 2 GB of memory.
+Making a slow Google TV lighter without replacing its software. The main part is **Horizon**, a small home screen for Android TV and Google TV. Your apps circle a planet, under a sky that follows the real time of day, with a clock and your HDMI inputs. The TV it was made for has 2 GB of memory.
 
 > **Status: early version.** Tested on one TV, with Android 11 and 2 GB of memory. The Home button helper in version 0.4.1 works there, but hasn't been checked after a restart yet.
 
@@ -13,12 +13,12 @@ One measurement each, so treat them as a guide. Google's figure may be high, bec
 
 - No ads, no recommendations, no accounts
 - No internet permission, so it can't send data anywhere
-- One still background picture; only the selected tile moves
-- An app of under 100 KB, with no third-party libraries
+- A sky with sunrise, daylight, sunset, moon and stars, which rests whenever something else is in front
+- An app of about 100 KB, with no third-party libraries
 
 ## Use
 
-Arrows move and OK opens. Hold OK on a tile to move or remove it, and hold OK on an app in All apps to add it to the home row.
+Left and right turn the ring, down goes to the inputs and settings, and OK opens. Hold OK on an app to move or remove it, and hold OK on an app in All apps to add it to the ring. The ring holds up to six.
 
 All apps leaves out built-in apps that have no TV version, such as Camera and Messaging.
 
@@ -73,7 +73,9 @@ adb shell settings delete secure enabled_accessibility_services
 adb shell settings put secure accessibility_enabled 0
 ```
 
-Test it with the real remote, because button presses sent through `adb` skip the helper. If Horizon doesn't appear within 3 seconds, the helper asks for the TV's own home screen. The Google TV tile takes you there at any time.
+**After every update of Horizon, check the helper.** On the test TV, installing an update switched it off, so run the two commands that turn it on again.
+
+Test it with the real remote, because button presses sent through `adb` skip the helper. If Horizon doesn't appear within 3 seconds, the helper asks for the TV's own home screen. The Google TV button takes you there at any time.
 
 ## Build
 

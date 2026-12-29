@@ -7,10 +7,12 @@ A home screen is an ordinary Android app that tells the system "I can be the hom
 | File | What it does |
 | --- | --- |
 | `AndroidManifest.xml` | Declares the app as a possible home screen, and asks for no internet access |
-| `src/tv/horizon/HomeActivity.java` | The screen: clock, tiles, inputs, All apps, and what each button does |
+| `src/tv/horizon/HomeActivity.java` | The screen: clock, inputs, All apps, and what each button does |
 | `src/tv/horizon/AppRow.java` | Chooses the six apps: known streaming apps first, then the rest by name |
-| `src/tv/horizon/Glide.java` | Grows and shrinks the selected tile smoothly |
-| `src/tv/horizon/Backdrop.java` | Paints the planet and sunrise |
+| `src/tv/horizon/Glide.java` | Grows and shrinks the selected tile in All apps |
+| `src/tv/horizon/OrbitView.java`, `Ring.java` | The ring of apps: drawing it, and working out where each app is |
+| `src/tv/horizon/SkyView.java`, `Sky.java` | The moving sky: drawing it, and its colours and sun for each time of day |
+| `src/tv/horizon/Badge.java` | Turns an app's icon into a round picture and picks its colour |
 | `src/tv/horizon/HomeKeyService.java` | The optional Home button helper |
 | `src/tv/horizon/HomeKey.java`, `Showing.java` | Decide when the helper takes a Home press, and when to fall back |
 | `test/` | Tests for the parts that don't need a TV |
@@ -18,12 +20,13 @@ A home screen is an ordinary Android app that tells the system "I can be the hom
 
 ## How it stays light
 
-- **The background is painted once.** `Backdrop` draws it into a 1280x720 picture when the screen starts. After that, the TV only copies a finished picture.
-- **The row appears at once.** The last known six apps are saved and drawn immediately. The real list is read on a second thread, and the row is redrawn only if it changed.
+- **The sky moves slowly on purpose.** It is redrawn about four times a second, which is enough for such a slow drift, and at full speed only while the ring turns or the sun slides into place. It stops when anything else is in front.
+- **Every glow is the same small picture.** One soft 128-pixel spot is stretched and coloured for the sun, the moon and the selected app.
+- **The ring appears at once.** The last known six apps are saved and drawn immediately. The real list and the icons are read on a second thread, and the ring changes only if the apps did.
 - **The selection is saved,** because a TV short of memory often closes apps you've left.
 - **All apps is built only when opened,** and thrown away when closed.
-- **Glass is faked.** The tiles are see-through with a thin light edge. Real blur is slow on TV chips.
-- **Only the selected tile animates,** for 0.15 seconds. `Glide` moves it one step per screen frame, because the test TV had Android's normal animations set to zero speed.
+- **Glass is faked.** The buttons are see-through with a thin light edge. Real blur is slow on TV chips.
+- **The ring is one view.** Six ready-made round pictures are drawn in one go, which is lighter than moving six separate buttons. `OrbitView` and `Glide` move things one step per screen frame, because the test TV had Android's normal animations set to zero speed.
 
 ## How the inputs work
 

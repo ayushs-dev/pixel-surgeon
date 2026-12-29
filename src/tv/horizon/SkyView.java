@@ -11,16 +11,16 @@ import java.util.TimeZone;
  * The moving picture behind everything: sky, stars, sun or moon, and the planet.
  *
  * The sky follows the real time of day. On top of that, the sun drifts slowly back and forth, so there is
- * always some life in it. To stay light, the drift is drawn about ten times a second, not sixty, and it
- * stops completely while something else covers Horizon.
+ * always some life in it. To stay light, the drift is drawn about four times a second, not sixty, and it
+ * stops completely while something else is in front of Horizon.
  */
 final class SkyView extends View {
     /** The planet, on the design grid. OrbitView uses the same centre for the ring of apps. */
     static final float CENTRE_X = 640, CENTRE_Y = 1130, PLANET = 620;
     // Milliseconds between frames of the slow drift.
-    private static final long CALM = 100;
+    private static final long CALM = 250;
     // One drift there and back takes this many milliseconds, and moves the sky's clock by DRIFT hours each way.
-    private static final float SWAY = 80000;
+    private static final float SWAY = 160000;
     private static final float DRIFT = .7f;
     // The sun glides into place over this many milliseconds each time Horizon opens.
     private static final float ARRIVE = 1800;
@@ -41,7 +41,8 @@ final class SkyView extends View {
     private float unit = 1, spin;
     private int tint = 0xff7fe0ea, backTop, backBottom, groundTop, rimTint;
     private long opened;
-    private boolean showing;
+    // showing = on screen; resting = still partly visible perhaps, but another screen is in front.
+    private boolean showing, resting;
     // Asks for the next frame. There is only ever one waiting.
     private final Runnable tick = new Runnable() {
         @Override public void run() { invalidate(); }
@@ -97,6 +98,16 @@ final class SkyView extends View {
         if (visible) invalidate();
     }
 
+    /**
+     * Pauses or restarts the drift. Some screens, such as the TV's Settings, don't fully cover Horizon as far
+     * as Android is concerned, so being invisible isn't enough to go by.
+     */
+    void rest(boolean on) {
+        resting = on;
+        removeCallbacks(tick);
+        if (!on) invalidate();
+    }
+
     @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) { unit = w / 1280f; }
 
     /** The hour of the day as a number, such as 18.5 for half past six in the evening. */
@@ -129,7 +140,7 @@ final class SkyView extends View {
         c.restore();
 
         removeCallbacks(tick);
-        if (!showing) return;
+        if (!showing || resting) return;
         // Full speed while the sun glides in, then calm.
         if (left > 0) postOnAnimation(tick);
         else postDelayed(tick, CALM);
@@ -140,7 +151,7 @@ final class SkyView extends View {
         c.save();
         c.translate(CENTRE_X, CENTRE_Y);
         // The sky turns with the apps, plus a very slow turn of its own.
-        c.rotate(-spin * 9 - (now - opened) / 4000f % 360);
+        c.rotate(-spin * 9 - (now - opened) / 8000f % 360);
         for (int g = 0; g < stars.length; g++) {
             float twinkle = .65f + .35f * (float) Math.sin(now / 1100f + g * 2.1f);
             fill.setColor(Sky.fade(0xffeaf6ff, sky.stars * twinkle));

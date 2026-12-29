@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="tv.horizon"
-    android:versionCode="6" android:versionName="0.5-test">
+    android:versionCode="7" android:versionName="0.5.1-test">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
     <!-- Works on TVs, and doesn't need a touchscreen. -->
     <uses-feature android:name="android.software.leanback" android:required="false" />

@@ -11,6 +11,7 @@ import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
+import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
@@ -65,6 +66,7 @@ public class HomeActivity extends Activity {
     private Typeface light, regular, bold;
     private FrameLayout root;
     // orbit = the ring of apps; dock = the smaller buttons underneath.
+    private SkyView sky;
     private OrbitView orbit;
     private LinearLayout dock;
     // The round pictures for the apps on the ring, by package name. Only used on the main thread.
@@ -87,7 +89,7 @@ public class HomeActivity extends Activity {
         // Lets the selected tile grow past its own edges instead of being cut off.
         root.setClipChildren(false);
         // From back to front: the sky, the clock, the lower buttons, then the ring, which can cover them all.
-        SkyView sky = new SkyView(this);
+        sky = new SkyView(this);
         root.addView(sky, new FrameLayout.LayoutParams(-1, -1));
         root.addView(clock("H:mm", "h:mm", 96, light, 0xffffffff), at(36));
         root.addView(clock("EEEE d MMMM", "EEEE d MMMM", 22, regular, 0xffeaf6fa), at(150));
@@ -115,6 +117,13 @@ public class HomeActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         orbit.rest();
+        sky.rest(false);
+    }
+
+    /** Something else is in front, even if Horizon still shows behind it. */
+    @Override protected void onPause() {
+        super.onPause();
+        sky.rest(true);
     }
 
     /** Runs instead of onCreate when Horizon is opened again while it is still in memory. */
@@ -224,25 +233,33 @@ public class HomeActivity extends Activity {
         final List<AppRow.App> missing = new ArrayList<AppRow.App>();
         for (AppRow.App a : apps) if (!badges.containsKey(a.pkg)) missing.add(a);
         if (missing.isEmpty()) return;
-        final int size = px(2 * 88);
+        makeBadges(missing, px(2 * 88), new Ready() {
+            @Override public void ready(AppRow.App app, Badge badge) {
+                badges.put(app.pkg, badge);
+                orbit.refresh();
+            }
+        });
+    }
+
+    /** Receives each picture, on the main thread, as soon as it is made. */
+    private interface Ready { void ready(AppRow.App app, Badge badge); }
+
+    /** Makes round pictures one after another on a second thread. */
+    private void makeBadges(final List<AppRow.App> apps, final int size, final Ready then) {
         new Thread("pictures") {
             @Override public void run() {
-                final Map<String, Badge> made = new HashMap<String, Badge>();
-                for (AppRow.App a : missing) {
+                for (final AppRow.App a : apps) {
+                    if (isDestroyed()) return;
                     try {
-                        made.put(a.pkg, new Badge(icon(a.pkg), size));
+                        final Badge badge = new Badge(icon(a.pkg), size);
+                        runOnUiThread(new Runnable() {
+                            @Override public void run() { if (!isDestroyed()) then.ready(a, badge); }
+                        });
                     } catch (Exception e) {
-                        // The app may have just been removed, or have a broken icon. Its first letter stays instead.
+                        // The app may have just been removed, or have a broken icon. It then goes without a picture.
                         Log.w(TAG, "no picture for " + a.name, e);
                     }
                 }
-                runOnUiThread(new Runnable() {
-                    @Override public void run() {
-                        if (isDestroyed()) return;
-                        badges.putAll(made);
-                        orbit.refresh();
-                    }
-                });
             }
         }.start();
     }
@@ -282,9 +299,13 @@ public class HomeActivity extends Activity {
     }
 
     /** One tile on the All apps page. OK opens the app, and holding OK opens the edit menu. */
-    private View tile(final AppRow.App app) {
-        TextView v = button(app.name, 22, bold, 22, 0x2b96dce8, 0x57c8f0f6);
-        v.setMaxLines(2);
+    private TextView tile(final AppRow.App app) {
+        TextView v = button(app.name, 19, bold, 22, 0x2b96dce8, 0x57c8f0f6);
+        v.setSingleLine();
+        // Leave room for the picture above the name, so nothing moves when it arrives.
+        v.setPadding(px(10), px(14), px(10), px(14));
+        v.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM);
+        v.setTag(app.pkg);
         final Glide glide = new Glide(v);
         v.setOnFocusChangeListener(new View.OnFocusChangeListener() {
             @Override public void onFocusChange(View v, boolean on) {
@@ -437,15 +458,27 @@ public class HomeActivity extends Activity {
             }
             line.addView(tile(installed.get(i)), cell(i % COLUMNS == 0 ? 0 : 20));
         }
-        ScrollView scroll = new ScrollView(this);
+        final ScrollView scroll = new ScrollView(this);
         scroll.setVerticalScrollBarEnabled(false);
-        scroll.setBackgroundColor(0xff04202a);
+        // A still night sky, so this page belongs with the ring but costs nothing to show.
+        scroll.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] { 0xff060b20, 0xff16305a, 0xff0a2a3c }));
         scroll.addView(grid);
         allApps = scroll;
         // Hide the home screen underneath, so the arrows can't wander onto it.
         for (int i = 0; i < root.getChildCount(); i++) root.getChildAt(i).setVisibility(View.INVISIBLE);
         root.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
         ((ViewGroup) grid.getChildAt(0)).getChildAt(0).requestFocus();
+        final int size = px(66);
+        makeBadges(installed, size, new Ready() {
+            @Override public void ready(AppRow.App app, Badge badge) {
+                // The page may have been closed in the meantime.
+                TextView t = allApps == scroll ? (TextView) scroll.findViewWithTag(app.pkg) : null;
+                if (t == null) return;
+                Drawable d = new BitmapDrawable(getResources(), badge.picture);
+                d.setBounds(0, 0, size, size);
+                t.setCompoundDrawables(null, d, null, null);
+            }
+        });
     }
 
     private void closeAllApps() {
@@ -515,7 +548,7 @@ public class HomeActivity extends Activity {
 
     /** The size of a tile, with a gap on its left. */
     private LinearLayout.LayoutParams cell(int gap) {
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(px(171), px(116));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(px(171), px(132));
         p.leftMargin = px(gap);
         return p;
     }
