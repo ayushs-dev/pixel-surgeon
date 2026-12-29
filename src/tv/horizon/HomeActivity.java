@@ -11,7 +11,7 @@ import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
-import android.graphics.drawable.BitmapDrawable;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.media.tv.TvContract;
@@ -20,6 +20,7 @@ import android.media.tv.TvInputManager;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.text.TextUtils;
+import android.util.DisplayMetrics;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -34,16 +35,18 @@ import android.widget.Toast;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
  * The Horizon home screen: everything you see, and what each button does.
  *
- * Reading order: onCreate builds the screen, refreshApps finds the apps, showRow draws the tiles, and
+ * Reading order: onCreate builds the screen, refreshApps finds the apps, showRow puts them on the ring, and
  * showDock draws the lower row (HDMI inputs, All apps, Settings, Google TV). The "looks" section at the
- * bottom holds the small helpers that style things.
+ * bottom holds the small helpers that style things. SkyView draws the moving background, and OrbitView the ring.
  *
  * The layout is built in code rather than XML, which keeps the app small and in one place.
  * To see what it is doing on a TV, run "adb logcat -s Horizon".
@@ -61,11 +64,14 @@ public class HomeActivity extends Activity {
     private float unit;
     private Typeface light, regular, bold;
     private FrameLayout root;
-    // row = the six app tiles; dock = the smaller buttons underneath.
-    private LinearLayout row, dock;
+    // orbit = the ring of apps; dock = the smaller buttons underneath.
+    private OrbitView orbit;
+    private LinearLayout dock;
+    // The round pictures for the apps on the ring, by package name. Only used on the main thread.
+    private final Map<String, Badge> badges = new HashMap<String, Badge>();
     // The All apps page while it is open, otherwise null.
     private View allApps;
-    // shown = the apps in the row now; installed = every app, for All apps.
+    // shown = the apps on the ring now; installed = every app, for All apps.
     private List<AppRow.App> shown = new ArrayList<AppRow.App>();
     private List<AppRow.App> installed = new ArrayList<AppRow.App>();
     // True when opened by the Home button. Back then does nothing, as on any home screen.
@@ -80,15 +86,15 @@ public class HomeActivity extends Activity {
         root = new FrameLayout(this);
         // Lets the selected tile grow past its own edges instead of being cut off.
         root.setClipChildren(false);
-        root.setBackground(new BitmapDrawable(getResources(), Backdrop.paint()));
-
-        root.addView(clock("H:mm", "h:mm", 104, light, 0xffe9f8fb), at(76, 44));
-        root.addView(clock("EEEE d MMMM", "EEEE d MMMM", 24, regular, 0xffc5e6eb), at(76, 176));
-
-        row = line();
-        root.addView(row, at(76, 440));
+        // From back to front: the sky, the clock, the lower buttons, then the ring, which can cover them all.
+        SkyView sky = new SkyView(this);
+        root.addView(sky, new FrameLayout.LayoutParams(-1, -1));
+        root.addView(clock("H:mm", "h:mm", 96, light, 0xffffffff), at(36));
+        root.addView(clock("EEEE d MMMM", "EEEE d MMMM", 22, regular, 0xffeaf6fa), at(150));
         dock = line();
-        root.addView(dock, at(76, 620));
+        root.addView(dock, at(634));
+        orbit = ring(sky);
+        root.addView(orbit, new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
 
         // The last known row is drawn at once; the real list is read off the main thread.
@@ -103,6 +109,12 @@ public class HomeActivity extends Activity {
         super.onStart();
         SHOWING.started();
         refreshApps();
+    }
+
+    /** Horizon is in front again, so clear away the colour of the app that was opened. */
+    @Override protected void onResume() {
+        super.onResume();
+        orbit.rest();
     }
 
     /** Runs instead of onCreate when Horizon is opened again while it is still in memory. */
@@ -122,10 +134,15 @@ public class HomeActivity extends Activity {
             prefs().edit().putString("selected", (String) v.getTag()).apply();
     }
 
-    /** Selects a tile by its app's package name, or a lower button by its label. False if it isn't there. */
+    /** Selects an app by its package name, or a lower button by its label. False if it isn't there. */
     private boolean select(String key) {
-        View v = key == null ? null : row.findViewWithTag(key);
-        if (v == null && key != null) v = dock.findViewWithTag(key);
+        if (key == null) return false;
+        int at = AppRow.find(shown, key);
+        if (at >= 0) {
+            if (!key.equals(orbit.getTag())) orbit.show(shown, at);
+            return orbit.requestFocus();
+        }
+        View v = dock.findViewWithTag(key);
         return v != null && v.requestFocus();
     }
 
@@ -188,26 +205,86 @@ public class HomeActivity extends Activity {
     }
 
     private void showRow(List<AppRow.App> apps) {
-        // Redrawing removes the old tiles, so remember which one was selected.
-        View focused = row.getFocusedChild();
-        int at = row.indexOfChild(focused);
         boolean first = shown.isEmpty();
+        // Keep the same app at the top if it is still there, otherwise the one now in its place.
+        AppRow.App top = orbit.selected();
+        int was = top == null ? 0 : AppRow.find(shown, top.pkg), at = top == null ? 0 : AppRow.find(apps, top.pkg);
         shown = apps;
-        row.removeAllViews();
-        for (int i = 0; i < apps.size(); i++) row.addView(tile(apps.get(i)), cell(i == 0 ? 0 : 20));
+        orbit.show(apps, at >= 0 ? at : was);
+        orbit.setFocusable(!apps.isEmpty());
+        loadBadges(apps);
         // Don't steal the selection if it is somewhere else, such as All apps or the lower row.
-        if (allApps != null || !first && at < 0) return;
-        // Same app if it is still there, otherwise the tile now in that position.
-        if (focused != null && select((String) focused.getTag())) return;
+        if (allApps != null || !first && !orbit.isFocused() && dock.hasFocus()) return;
         if (apps.isEmpty()) dock.getChildAt(0).requestFocus();
-        else row.getChildAt(Math.max(0, Math.min(at, apps.size() - 1))).requestFocus();
+        else orbit.requestFocus();
     }
 
-    /** One app tile. OK opens the app, and holding OK opens the edit menu. */
+    /** Prepares the round pictures that are still missing, on a second thread, and shows them when ready. */
+    private void loadBadges(List<AppRow.App> apps) {
+        final List<AppRow.App> missing = new ArrayList<AppRow.App>();
+        for (AppRow.App a : apps) if (!badges.containsKey(a.pkg)) missing.add(a);
+        if (missing.isEmpty()) return;
+        final int size = px(2 * 88);
+        new Thread("pictures") {
+            @Override public void run() {
+                final Map<String, Badge> made = new HashMap<String, Badge>();
+                for (AppRow.App a : missing) {
+                    try {
+                        made.put(a.pkg, new Badge(icon(a.pkg), size));
+                    } catch (Exception e) {
+                        // The app may have just been removed, or have a broken icon. Its first letter stays instead.
+                        Log.w(TAG, "no picture for " + a.name, e);
+                    }
+                }
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        if (isDestroyed()) return;
+                        badges.putAll(made);
+                        orbit.refresh();
+                    }
+                });
+            }
+        }.start();
+    }
+
+    /** The app's icon, in the sharpest version it has. */
+    private Drawable icon(String pkg) throws PackageManager.NameNotFoundException {
+        PackageManager pm = getPackageManager();
+        ApplicationInfo app = pm.getApplicationInfo(pkg, 0);
+        if (app.icon != 0) {
+            try {
+                Drawable d = pm.getResourcesForApplication(app).getDrawableForDensity(app.icon, DisplayMetrics.DENSITY_XXXHIGH, null);
+                if (d != null) return d;
+            } catch (RuntimeException e) {
+                Log.i(TAG, "using the standard icon for " + pkg);
+            }
+        }
+        return pm.getApplicationIcon(app);
+    }
+
+    /** The ring of apps. OK opens the app at the top, and holding OK opens the edit menu. */
+    private OrbitView ring(SkyView sky) {
+        OrbitView v = new OrbitView(this, sky, badges, bold);
+        v.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                AppRow.App app = orbit.selected();
+                if (app != null && openApp(app)) orbit.opening(app.name);
+            }
+        });
+        v.setOnLongClickListener(new View.OnLongClickListener() {
+            @Override public boolean onLongClick(View v) {
+                AppRow.App app = orbit.selected();
+                if (app != null) edit(app);
+                return true;
+            }
+        });
+        return v;
+    }
+
+    /** One tile on the All apps page. OK opens the app, and holding OK opens the edit menu. */
     private View tile(final AppRow.App app) {
         TextView v = button(app.name, 22, bold, 22, 0x2b96dce8, 0x57c8f0f6);
         v.setMaxLines(2);
-        v.setTag(app.pkg);
         final Glide glide = new Glide(v);
         v.setOnFocusChangeListener(new View.OnFocusChangeListener() {
             @Override public void onFocusChange(View v, boolean on) {
@@ -215,17 +292,19 @@ public class HomeActivity extends Activity {
             }
         });
         v.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                PackageManager pm = getPackageManager();
-                // Prefer the app's TV screen, and fall back to its phone screen.
-                Intent i = pm.getLeanbackLaunchIntentForPackage(app.pkg);
-                open(i != null ? i : pm.getLaunchIntentForPackage(app.pkg), app.name);
-            }
+            @Override public void onClick(View v) { openApp(app); }
         });
         v.setOnLongClickListener(new View.OnLongClickListener() {
             @Override public boolean onLongClick(View v) { edit(app); return true; }
         });
         return v;
+    }
+
+    private boolean openApp(AppRow.App app) {
+        PackageManager pm = getPackageManager();
+        // Prefer the app's TV screen, and fall back to its phone screen.
+        Intent i = pm.getLeanbackLaunchIntentForPackage(app.pkg);
+        return open(i != null ? i : pm.getLaunchIntentForPackage(app.pkg), app.name);
     }
 
     /** Holding OK on a tile: change the home row. */
@@ -255,14 +334,16 @@ public class HomeActivity extends Activity {
     }
 
     /** Opens something, or says so on screen. One broken app must never crash the home screen. */
-    private void open(Intent i, String name) {
+    private boolean open(Intent i, String name) {
         try {
             if (i == null) throw new IllegalStateException("nothing to open");
             startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             Log.i(TAG, "opened " + name);
+            return true;
         } catch (RuntimeException e) {
             Log.w(TAG, "could not open " + name, e);
             Toast.makeText(this, name + " can't be opened from here", Toast.LENGTH_SHORT).show();
+            return false;
         }
     }
 
@@ -328,7 +409,7 @@ public class HomeActivity extends Activity {
 
     /** Adds one button to the lower row. Its label doubles as the key used to remember the selection. */
     private void addDock(String name, View.OnClickListener action) {
-        TextView v = button(name, 20, regular, 26, 0x1a96dce8, 0x33c8f0f6);
+        TextView v = button(name, 20, regular, 26, 0x40103040, 0x40c8f0f6);
         v.setPadding(px(24), 0, px(24), 0);
         v.setSingleLine();
         v.setTag(name);
@@ -417,6 +498,8 @@ public class HomeActivity extends Activity {
         c.setTextColor(color);
         c.setTextSize(TypedValue.COMPLEX_UNIT_PX, px(size));
         c.setIncludeFontPadding(false);
+        // A soft shadow keeps the time readable when the sun passes behind it.
+        c.setShadowLayer(px(10), 0, px(2), 0x80031a24);
         return c;
     }
 
@@ -437,10 +520,9 @@ public class HomeActivity extends Activity {
         return p;
     }
 
-    /** A position on the 1280-wide design grid. */
-    private FrameLayout.LayoutParams at(int left, int top) {
-        FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        p.leftMargin = px(left);
+    /** Centred, this far from the top on the 1280-wide design grid. */
+    private FrameLayout.LayoutParams at(int top) {
+        FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL | Gravity.TOP);
         p.topMargin = px(top);
         return p;
     }
